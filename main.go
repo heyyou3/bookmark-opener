@@ -3,11 +3,9 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
-	"runtime"
-	"syscall"
 
 	"github.com/BurntSushi/toml"
+	"github.com/pkg/browser"
 )
 
 type Bookmarks struct {
@@ -45,34 +43,9 @@ func main() {
 }
 
 func openBookmark(bm *Bookmark) {
-	var cmd *exec.Cmd
 	url := bm.URL
 
-	devNull, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to open /dev/null: %v\n", err)
-		return
-	}
-	defer devNull.Close()
-
-	switch runtime.GOOS {
-	case "linux", "darwin":
-		cmd = exec.Command("xdg-open", url)
-		if runtime.GOOS == "darwin" {
-			cmd = exec.Command("open", url)
-		}
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-		cmd.Stdin = devNull
-		cmd.Stdout = devNull
-		cmd.Stderr = devNull
-	case "windows":
-		cmd = exec.Command("cmd", "/c", "start", url)
-	default:
-		fmt.Fprintf(os.Stderr, "unsupported operating system: %s\n", runtime.GOOS)
-		return
-	}
-
-	if err := cmd.Start(); err != nil {
+	if err := browser.OpenURL(url); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to open bookmark '%s' (%s): %v\n", bm.Name, url, err)
 	} else {
 		fmt.Fprintf(os.Stderr, "Opening '%s' (%s) in background...\n", bm.Name, url)
